@@ -26,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/rekomendasi',         [RekomendasiController::class, 'index'])->name('rekomendasi.index');
     Route::post('/rekomendasi/proses', [RekomendasiController::class, 'proses'])->name('rekomendasi.proses');
 
+    Route::post('/rekomendasi/alasan-ai', [App\Http\Controllers\RekomendasiController::class, 'generateAlasan'])
+        ->name('rekomendasi.alasan-ai');
+
     Route::get('/riwayat',              [RiwayatController::class, 'index'])->name('riwayat.index');
     Route::delete('/riwayat/{riwayat}', [RiwayatController::class, 'destroy'])->name('riwayat.destroy');
 

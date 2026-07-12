@@ -736,20 +736,36 @@
                 }
 
                 // Fallback: plain text (JSON gagal di-parse di controller)
+                // Fallback: plain text
                 if (data.format === 'plain') {
+                    // Coba parse dulu — mungkin backend kirim JSON mentah sebagai string
+                    try {
+                        const jsonMatch = data.narasi.match(/\{[\s\S]*\}/m);
+                        if (jsonMatch) {
+                            const parsed = JSON.parse(jsonMatch[0]);
+                            if (parsed.kesimpulan) {
+                                box.innerHTML = renderEsCard(id, parsed);
+                                box.classList.add('show');
+                                return;
+                            }
+                        }
+                    } catch (e) {
+                        /* bukan JSON, lanjut ke plain */
+                    }
+
+                    // Benar-benar plain text
                     box.innerHTML = `
-                        <div class="es-card">
-                            <div class="es-header">
-                                <span class="es-header-title">✨ Executive Summary</span>
-                                <div class="es-header-actions">
-                                    <button class="es-btn-regen" id="btn-regen-${id}" onclick="regenNarasi(${id})">↺ REGENERATE</button>
-                                </div>
-                            </div>
-                            <div class="es-body">
-                                <p class="es-doc-title">Hasil Kesimpulan</p>
-                                <p>${data.narasi}</p>
-                            </div>
-                        </div>`;
+        <div class="es-card">
+            <div class="es-header">
+                <span class="es-header-title">✨ AI Executive Summary</span>
+                <div class="es-header-actions">
+                    <button class="es-btn-regen" id="btn-regen-${id}" onclick="regenNarasi(${id})">↺ REGENERATE</button>
+                </div>
+            </div>
+            <div class="es-body">
+                <p>${data.narasi}</p>
+            </div>
+        </div>`;
                     box.classList.add('show');
                     return;
                 }
