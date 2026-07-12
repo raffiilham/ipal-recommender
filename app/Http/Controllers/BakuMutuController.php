@@ -133,56 +133,66 @@ class BakuMutuController extends Controller
      * Cek daftar terbaru di https://openrouter.ai/models?max_price=0
      */
     public function generateNarasi(Request $request)
-    {
-        $rekomendasi   = $request->input('rekomendasi', []);
-        $memenuhi      = (int) $request->input('memenuhi', 0);
-        $tidakMemenuhi = (int) $request->input('tidak_memenuhi', 0);
-        $tanggal       = $request->input('tanggal', '');
-        $semuaMemenuhi = $tidakMemenuhi === 0;
+{
+    $rekomendasi   = $request->input('rekomendasi', []);
+    $memenuhi      = (int) $request->input('memenuhi', 0);
+    $tidakMemenuhi = (int) $request->input('tidak_memenuhi', 0);
+    $tanggal       = $request->input('tanggal', '');
+    $semuaMemenuhi = $tidakMemenuhi === 0;
 
-        // Bangun konteks
-        $daftarMasalah = '';
-        if (!empty($rekomendasi)) {
-            foreach ($rekomendasi as $i => $rek) {
-                $daftarMasalah .= ($i + 1) . ". {$rek['parameter']}: {$rek['nilai']} {$rek['satuan']} — {$rek['masalah']}\n";
-            }
+    $daftarMasalah = '';
+    if (!empty($rekomendasi)) {
+        foreach ($rekomendasi as $i => $rek) {
+            $daftarMasalah .= ($i + 1) . ". {$rek['parameter']}: {$rek['nilai']} {$rek['satuan']} — {$rek['masalah']}\n";
         }
+    }
 
-        if ($semuaMemenuhi) {
-            $konteks = "Hasil evaluasi pada {$tanggal}: seluruh {$memenuhi} parameter MEMENUHI baku mutu Permen LHK No. 59 Tahun 2016.";
-        } else {
-            $konteks = "Hasil evaluasi pada {$tanggal}:\n"
-                . "- Parameter memenuhi baku mutu: {$memenuhi}\n"
-                . "- Parameter TIDAK memenuhi: {$tidakMemenuhi}\n"
-                . "- Detail parameter bermasalah:\n{$daftarMasalah}";
-        }
+    if ($semuaMemenuhi) {
+        $konteks = "Hasil evaluasi pada {$tanggal}: seluruh {$memenuhi} parameter MEMENUHI baku mutu Permen LHK No. 59 Tahun 2016.";
+    } else {
+        $konteks = "Hasil evaluasi pada {$tanggal}:\n"
+            . "- Parameter memenuhi baku mutu: {$memenuhi}\n"
+            . "- Parameter TIDAK memenuhi: {$tidakMemenuhi}\n"
+            . "- Detail parameter bermasalah:\n{$daftarMasalah}";
+    }
 
-        // Prompt → JSON terstruktur
-        $prompt = "Kamu adalah ahli pengolahan air limbah dan lingkungan hidup di TPA Supit Urang Kota Malang. "
-            . "Berdasarkan data evaluasi kualitas air lindi berikut:\n\n{$konteks}\n\n"
-            . "Buat AI Executive Summary Report dalam format JSON (HANYA JSON mentah, tanpa markdown backtick, tanpa teks lain) "
-            . "dengan struktur persis seperti ini:\n"
-            . "{\n"
-            . "  \"kesimpulan\": \"[2-3 kalimat ringkasan kondisi keseluruhan, status kepatuhan baku mutu, dan dampak umum terhadap lingkungan]\",\n"
-            . "  \"parameter_bermasalah\": [\n"
-            . "    \"[Nama Parameter] dengan nilai [X] [satuan] melebihi baku mutu [Y] — [dampak spesifik pada lingkungan/kesehatan]\"\n"
-            . "  ],\n"
-            . "  \"rekomendasi\": [\n"
-            . "    \"[Tindakan prioritas konkret pertama yang harus dilakukan]\",\n"
-            . "    \"[Tindakan prioritas konkret kedua]\",\n"
-            . "    \"[Tindakan prioritas konkret ketiga]\"\n"
-            . "  ]\n"
-            . "}\n\n"
-            . "Aturan wajib: "
-            . "Jika semua parameter memenuhi baku mutu, isi parameter_bermasalah dengan array kosong [] dan tetap berikan 3 rekomendasi preventif. "
-            . "Gunakan Bahasa Indonesia yang profesional dan mudah dipahami pengelola TPA. "
-            . "Output HANYA JSON, tidak ada kalimat pembuka atau penutup sama sekali.";
+    $prompt = "Kamu adalah ahli pengolahan air limbah dan lingkungan hidup di TPA Supit Urang Kota Malang. "
+        . "Berdasarkan data evaluasi kualitas air lindi berikut:\n\n{$konteks}\n\n"
+        . "Buat AI Executive Summary Report dalam format JSON (HANYA JSON mentah, tanpa markdown backtick, tanpa teks lain) "
+        . "dengan struktur persis seperti ini:\n"
+        . "{\n"
+        . "  \"kesimpulan\": \"[2-3 kalimat ringkasan kondisi keseluruhan, status kepatuhan baku mutu, dan dampak umum terhadap lingkungan]\",\n"
+        . "  \"parameter_bermasalah\": [\n"
+        . "    \"[Nama Parameter] dengan nilai [X] [satuan] melebihi baku mutu [Y] — [dampak spesifik pada lingkungan/kesehatan]\"\n"
+        . "  ],\n"
+        . "  \"rekomendasi\": [\n"
+        . "    \"[Tindakan prioritas konkret pertama yang harus dilakukan]\",\n"
+        . "    \"[Tindakan prioritas konkret kedua]\",\n"
+        . "    \"[Tindakan prioritas konkret ketiga]\"\n"
+        . "  ]\n"
+        . "}\n\n"
+        . "Aturan wajib: "
+        . "Jika semua parameter memenuhi baku mutu, isi parameter_bermasalah dengan array kosong [] dan tetap berikan 3 rekomendasi preventif. "
+        . "Gunakan Bahasa Indonesia yang profesional dan mudah dipahami pengelola TPA. "
+        . "Output HANYA JSON, tidak ada kalimat pembuka atau penutup sama sekali.";
 
-        $apiKey = env('OPENROUTER_API_KEY');
-        if (!$apiKey) {
-            return response()->json(['error' => 'OPENROUTER_API_KEY belum dikonfigurasi di file .env'], 500);
-        }
+    $apiKey = env('OPENROUTER_API_KEY');
+    if (!$apiKey) {
+        return response()->json(['error' => 'OPENROUTER_API_KEY belum dikonfigurasi di file .env'], 500);
+    }
 
+    $models = [
+        'openai/gpt-oss-20b:free',
+        'openai/gpt-oss-120b:free',
+        'meta-llama/llama-3.3-70b-instruct:free',
+        'openrouter/free',
+    ];
+
+    $response  = null;
+    $lastError = '';
+    $usedModel = '';
+
+    foreach ($models as $model) {
         try {
             $response = Http::withHeaders([
                 'Content-Type'  => 'application/json',
@@ -192,49 +202,68 @@ class BakuMutuController extends Controller
             ])->timeout(30)->post(
                 'https://openrouter.ai/api/v1/chat/completions',
                 [
-                    'model'       => 'openai/gpt-oss-120b:free',
-                    'messages'    => [['role' => 'user', 'content' => $prompt]],
+                    'model'    => $model,
+                    'messages' => [
+                        [
+                            'role'    => 'system',
+                            'content' => 'You are a JSON API. Output ONLY valid JSON. No thinking process, no explanation, no markdown backticks, no preamble. Start your response directly with { and end with }.',
+                        ],
+                        ['role' => 'user', 'content' => $prompt],
+                    ],
                     'max_tokens'  => 600,
                     'temperature' => 0.7,
                 ]
             );
 
+            if (in_array($response->status(), [429, 503, 404])) {
+                \Log::warning("Model {$model} unavailable ({$response->status()}), trying next...");
+                $lastError = $response->body();
+                $response  = null;
+                continue;
+            }
+
             if ($response->failed()) {
-                \Log::error('OpenRouter API Error', [
-                    'status' => $response->status(),
-                    'body'   => $response->body(),
-                ]);
-                return response()->json([
-                    'error' => 'OpenRouter API error ' . $response->status() . ': ' . $response->body(),
-                ], 500);
+                \Log::error('OpenRouter API Error', ['model' => $model, 'status' => $response->status(), 'body' => $response->body()]);
+                return response()->json(['error' => "OpenRouter error {$response->status()}: {$response->body()}"], 500);
             }
 
-            $raw = $response->json('choices.0.message.content') ?? '';
+            $usedModel = $model;
+            break;
 
-            // Bersihkan markdown fence dan karakter bold jika ada
-            $raw = trim(preg_replace('/```json|```/i', '', $raw));
-            $raw = trim(preg_replace('/\*+/', '', $raw));
-
-            $parsed = json_decode($raw, true);
-
-            // Fallback ke plain text jika JSON gagal di-parse
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                \Log::warning('OpenRouter JSON parse failed, fallback to plain', ['raw' => $raw]);
-                return response()->json([
-                    'format'  => 'plain',
-                    'narasi'  => $raw,
-                ]);
-            }
-
-            return response()->json([
-                'format'               => 'structured',
-                'kesimpulan'           => $parsed['kesimpulan']           ?? '',
-                'parameter_bermasalah' => $parsed['parameter_bermasalah'] ?? [],
-                'rekomendasi'          => $parsed['rekomendasi']          ?? [],
-            ]);
         } catch (\Exception $e) {
-            \Log::error('OpenRouter Connection Error', ['message' => $e->getMessage()]);
-            return response()->json(['error' => 'Koneksi gagal: ' . $e->getMessage()], 500);
+            \Log::error('OpenRouter Connection Error', ['model' => $model, 'message' => $e->getMessage()]);
+            $lastError = $e->getMessage();
+            $response  = null;
         }
     }
+
+    if (!$response) {
+        return response()->json([
+            'error' => 'Semua model AI sedang kelebihan beban. Coba lagi dalam beberapa menit.',
+        ], 503);
+    }
+
+    // Parse response
+    $raw = $response->json('choices.0.message.content') ?? '';
+
+    // Ekstrak blok JSON pertama (bypass chain-of-thought reasoning model)
+    preg_match('/\{[\s\S]*\}/m', $raw, $matches);
+    $jsonStr = isset($matches[0]) ? $matches[0] : $raw;
+    $jsonStr = trim(preg_replace('/\*+/', '', $jsonStr));
+
+    $parsed = json_decode($jsonStr, true);
+
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        \Log::warning('JSON parse failed, fallback plain', ['model' => $usedModel, 'raw' => $raw]);
+        return response()->json(['format' => 'plain', 'narasi' => trim($raw)]);
+    }
+
+    // ✅ Return yang hilang — ini penyebab utama error
+    return response()->json([
+        'format'               => 'structured',
+        'kesimpulan'           => $parsed['kesimpulan']           ?? '',
+        'parameter_bermasalah' => $parsed['parameter_bermasalah'] ?? [],
+        'rekomendasi'          => $parsed['rekomendasi']          ?? [],
+    ]);
+}
 }
